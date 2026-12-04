@@ -57,7 +57,7 @@ func (srv *server) validateLocation(entry *models.LearningRecordEntry) error {
 // The main facilities routes are admin-only, so residents read the list
 // through here, gated on the learning_record feature.
 func (srv *server) handleIndexFacilities(w http.ResponseWriter, r *http.Request, log sLog) error {
-	facilities, err := srv.db.GetAllFacilitiesOrdered()
+	facilities, err := srv.db.GetInstitutionsOrdered()
 	if err != nil {
 		return newDatabaseServiceError(err)
 	}

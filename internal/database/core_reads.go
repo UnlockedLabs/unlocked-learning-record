@@ -29,11 +29,13 @@ func (db *DB) GetLocationFacility(id uint) (string, bool, error) {
 	return names[0], true, nil
 }
 
-// GetAllFacilitiesOrdered is every facility Learning Record's location picker
-// offers, alphabetical. GORM's default scope excludes a soft-deleted one.
-func (db *DB) GetAllFacilitiesOrdered() ([]models.Facility, error) {
+// GetInstitutionsOrdered is every facility Learning Record's location picker
+// offers, alphabetical: institutions only, as no resident learns at an A
+// location such as Central Office. GORM's default scope excludes a
+// soft-deleted one.
+func (db *DB) GetInstitutionsOrdered() ([]models.Facility, error) {
 	var facilities []models.Facility
-	if err := db.Order("name").Find(&facilities).Error; err != nil {
+	if err := db.Where("location_type = ?", "I").Order("name").Find(&facilities).Error; err != nil {
 		return nil, newGetRecordsDBError(err, "facilities")
 	}
 	return facilities, nil

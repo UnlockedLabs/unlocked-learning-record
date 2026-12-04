@@ -81,8 +81,9 @@ func testLogin(next http.Handler) http.Handler {
 }
 
 // seedCore adds what core's test added: its default facility, North and
-// South, a soft-deleted Retired facility (to prove the location picker
-// excludes it), core's default user and the resident.
+// South, a soft-deleted Retired facility and a Central Office A location (to
+// prove the location picker excludes them), core's default user and the
+// resident.
 func seedCore(t *testing.T, db *database.DB) {
 	t.Helper()
 	now := time.Now()
@@ -93,6 +94,7 @@ func seedCore(t *testing.T, db *database.DB) {
 		{`INSERT INTO facilities (name, created_at, updated_at) VALUES ('Default', ?, ?), ('North', ?, ?), ('South', ?, ?), ('Retired', ?, ?)`,
 			[]any{now, now, now, now, now, now, now, now}},
 		{`UPDATE facilities SET deleted_at = ? WHERE name = 'Retired'`, []any{now}},
+		{`INSERT INTO facilities (name, location_type, created_at, updated_at) VALUES ('Central Office', 'A', ?, ?)`, []any{now, now}},
 		{`INSERT INTO users (id, username) VALUES (1, 'SuperAdmin'), (?, ?)`, []any{residentClaims.UserID, residentClaims.Username}},
 	} {
 		require.NoError(t, db.Exec(stmt.sql, stmt.args...).Error, stmt.sql)
