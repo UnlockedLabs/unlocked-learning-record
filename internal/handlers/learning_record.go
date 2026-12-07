@@ -25,7 +25,8 @@ validateLocation normalizes and checks the achievement location on an
 incoming entry or draft. The transcript treats facility_id and facility_other
 as mutually exclusive alternatives, so that invariant is enforced here instead
 of trusting the client, an unknown facility_id gets a 400 rather than a
-foreign key error, and facility_name is replaced with the name on record so a
+foreign key error, so does an A location such as Central Office, which the
+picker leaves out, and facility_name is replaced with the name on record so a
 client cannot label a facility as something it is not.
 */
 func (srv *server) validateLocation(entry *models.LearningRecordEntry) error {
@@ -43,14 +44,17 @@ func (srv *server) validateLocation(entry *models.LearningRecordEntry) error {
 	if entry.FacilityOther != "" {
 		return newBadRequestServiceError(nil, "location must be either a facility or free text, not both")
 	}
-	name, ok, err := srv.db.GetLocationFacility(*entry.FacilityID)
+	facility, err := srv.db.GetLocationFacility(*entry.FacilityID)
 	if err != nil {
 		return newDatabaseServiceError(err)
 	}
-	if !ok {
+	if facility == nil {
 		return newBadRequestServiceError(nil, "facility_id does not match a known facility")
 	}
-	entry.FacilityName = name
+	if facility.LocationType != models.Institution {
+		return newBadRequestServiceError(nil, "facility_id must be an institution")
+	}
+	entry.FacilityName = facility.Name
 	return nil
 }
 

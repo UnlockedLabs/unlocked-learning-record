@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"flag"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -434,4 +435,31 @@ func maskTimes(v any) any {
 		}
 	}
 	return v
+}
+
+// An achievement can be at any institution, even one since deleted, but not at
+// an A location such as Central Office, which the picker leaves out.
+func TestEntryLocationMustBeAnInstitution(t *testing.T) {
+	ts, _ := newRouteTest(t)
+	const retiredID, officeID = 4, 5
+	tests := []struct {
+		name       string
+		facilityID uint
+		status     int
+	}{
+		{"an institution", northID, http.StatusCreated},
+		{"a deleted institution", retiredID, http.StatusCreated},
+		{"Central Office", officeID, http.StatusBadRequest},
+	}
+	for i, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			resp := call(t, ts, residentClaims, http.MethodPost, "/api/learning-record/entries", map[string]any{
+				"client_id": fmt.Sprintf("entry-%d", i), "program_name": "GED Prep", "facility_id": tt.facilityID, "completion_date": "2026-01-15",
+			})
+			require.Equal(t, tt.status, resp.status, resp.body)
+			if tt.status == http.StatusBadRequest {
+				require.Equal(t, "facility_id must be an institution", message(t, resp))
+			}
+		})
+	}
 }

@@ -12,8 +12,13 @@ import "time"
 // deleted facility from that list, the same as core's models.Facility does.
 type Facility struct {
 	DatabaseFields
-	Name string `gorm:"size:255;not null"`
+	Name         string `gorm:"size:255;not null"`
+	LocationType string `gorm:"size:1;not null;default:I"`
 }
+
+// Institution is the location type of a facility residents live at. The other
+// type, A, is an admin location such as Central Office.
+const Institution = "I"
 
 func (Facility) TableName() string { return "facilities" }
 
