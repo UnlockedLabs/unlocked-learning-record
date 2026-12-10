@@ -22,12 +22,14 @@ const maxFacilityOtherRunes = 120
 
 /*
 validateLocation normalizes and checks the achievement location on an
-incoming entry or draft. The transcript treats facility_id and facility_other
-as mutually exclusive alternatives, so that invariant is enforced here instead
-of trusting the client, an unknown facility_id gets a 400 rather than a
-foreign key error, so does an A location such as Central Office, which the
-picker leaves out, and facility_name is replaced with the name on record so a
-client cannot label a facility as something it is not.
+incoming entry or draft:
+
+  - facility_id and facility_other are alternatives on the transcript, so only
+    one may be set. This is checked here instead of trusting the client.
+  - An unknown facility_id gets a 400 rather than a foreign key error, and so
+    does an A location such as Central Office, which the picker leaves out.
+  - facility_name is replaced with the name on record, so a client can't label
+    a facility as something it isn't.
 */
 func (srv *server) validateLocation(entry *models.LearningRecordEntry) error {
 	// Whitespace-only text is the same as no text: the resident may have opened
