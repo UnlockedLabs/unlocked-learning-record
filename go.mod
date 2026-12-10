@@ -3,7 +3,7 @@ module github.com/UnlockedLabs/unlocked-learning-record
 go 1.26.11
 
 require (
-	github.com/UnlockedLabs/unlocked-contracts v0.3.0
+	github.com/UnlockedLabs/unlocked-contracts v0.7.0
 	github.com/glebarez/sqlite v1.11.0
 	github.com/jackc/pgx/v5 v5.9.2
 	github.com/pressly/goose/v3 v3.26.0
