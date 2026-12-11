@@ -1,6 +1,9 @@
 package database
 
-import "github.com/UnlockedLabs/unlocked-learning-record/internal/models"
+import (
+	"github.com/UnlockedLabs/unlocked-contracts/users"
+	"github.com/UnlockedLabs/unlocked-learning-record/internal/models"
+)
 
 // Learning Record's reads of core's facilities table, for the
 // achievement-location picker and to check an entry's facility_id. Its one
@@ -31,7 +34,7 @@ func (db *DB) GetLocationFacility(id uint) (*models.Facility, error) {
 // soft-deleted one.
 func (db *DB) GetInstitutionsOrdered() ([]models.Facility, error) {
 	var facilities []models.Facility
-	if err := db.Where("location_type = ?", models.Institution).Order("name").Find(&facilities).Error; err != nil {
+	if err := db.Where("location_type = ?", users.Institution).Order("name").Find(&facilities).Error; err != nil {
 		return nil, newGetRecordsDBError(err, "facilities")
 	}
 	return facilities, nil

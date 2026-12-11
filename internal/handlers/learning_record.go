@@ -8,6 +8,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/UnlockedLabs/unlocked-contracts/users"
 	"github.com/UnlockedLabs/unlocked-learning-record/internal/models"
 )
 
@@ -53,7 +54,7 @@ func (srv *server) validateLocation(entry *models.LearningRecordEntry) error {
 	if facility == nil {
 		return newBadRequestServiceError(nil, "facility_id does not match a known facility")
 	}
-	if facility.LocationType != models.Institution {
+	if facility.LocationType != users.Institution {
 		return newBadRequestServiceError(nil, "facility_id must be an institution")
 	}
 	entry.FacilityName = facility.Name
