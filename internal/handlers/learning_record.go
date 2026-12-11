@@ -8,6 +8,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/UnlockedLabs/unlocked-contracts/users"
 	"github.com/UnlockedLabs/unlocked-learning-record/internal/models"
 )
 
@@ -22,11 +23,14 @@ const maxFacilityOtherRunes = 120
 
 /*
 validateLocation normalizes and checks the achievement location on an
-incoming entry or draft. The transcript treats facility_id and facility_other
-as mutually exclusive alternatives, so that invariant is enforced here instead
-of trusting the client, an unknown facility_id gets a 400 rather than a
-foreign key error, and facility_name is replaced with the name on record so a
-client cannot label a facility as something it is not.
+incoming entry or draft:
+
+  - facility_id and facility_other are alternatives on the transcript, so only
+    one may be set. This is checked here instead of trusting the client.
+  - An unknown facility_id gets a 400 rather than a foreign key error, and so
+    does an A location such as Central Office, which the picker leaves out.
+  - facility_name is replaced with the name on record, so a client can't label
+    a facility as something it isn't.
 */
 func (srv *server) validateLocation(entry *models.LearningRecordEntry) error {
 	// Whitespace-only text is the same as no text: the resident may have opened
@@ -43,21 +47,24 @@ func (srv *server) validateLocation(entry *models.LearningRecordEntry) error {
 	if entry.FacilityOther != "" {
 		return newBadRequestServiceError(nil, "location must be either a facility or free text, not both")
 	}
-	name, ok, err := srv.db.GetLocationFacility(*entry.FacilityID)
+	facility, err := srv.db.GetLocationFacility(*entry.FacilityID)
 	if err != nil {
 		return newDatabaseServiceError(err)
 	}
-	if !ok {
+	if facility == nil {
 		return newBadRequestServiceError(nil, "facility_id does not match a known facility")
 	}
-	entry.FacilityName = name
+	if facility.LocationType != users.Institution {
+		return newBadRequestServiceError(nil, "facility_id must be an institution")
+	}
+	entry.FacilityName = facility.Name
 	return nil
 }
 
 // The main facilities routes are admin-only, so residents read the list
 // through here, gated on the learning_record feature.
 func (srv *server) handleIndexFacilities(w http.ResponseWriter, r *http.Request, log sLog) error {
-	facilities, err := srv.db.GetAllFacilitiesOrdered()
+	facilities, err := srv.db.GetInstitutionsOrdered()
 	if err != nil {
 		return newDatabaseServiceError(err)
 	}

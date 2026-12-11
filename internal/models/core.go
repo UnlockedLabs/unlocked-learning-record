@@ -1,6 +1,10 @@
 package models
 
-import "time"
+import (
+	"time"
+
+	"github.com/UnlockedLabs/unlocked-contracts/users"
+)
 
 // The rows of core's tables that Learning Record touches. Its role may read
 // facilities and add user_account_history rows, nothing else (see the
@@ -12,7 +16,8 @@ import "time"
 // deleted facility from that list, the same as core's models.Facility does.
 type Facility struct {
 	DatabaseFields
-	Name string `gorm:"size:255;not null"`
+	Name         string             `gorm:"size:255;not null"`
+	LocationType users.LocationType `gorm:"size:1;not null;default:I"`
 }
 
 func (Facility) TableName() string { return "facilities" }
