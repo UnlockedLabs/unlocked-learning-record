@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"flag"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -81,8 +82,9 @@ func testLogin(next http.Handler) http.Handler {
 }
 
 // seedCore adds what core's test added: its default facility, North and
-// South, a soft-deleted Retired facility (to prove the location picker
-// excludes it), core's default user and the resident.
+// South, a soft-deleted Retired facility and a Central Office A location (to
+// prove the location picker excludes them), core's default user and the
+// resident.
 func seedCore(t *testing.T, db *database.DB) {
 	t.Helper()
 	now := time.Now()
@@ -93,6 +95,7 @@ func seedCore(t *testing.T, db *database.DB) {
 		{`INSERT INTO facilities (name, created_at, updated_at) VALUES ('Default', ?, ?), ('North', ?, ?), ('South', ?, ?), ('Retired', ?, ?)`,
 			[]any{now, now, now, now, now, now, now, now}},
 		{`UPDATE facilities SET deleted_at = ? WHERE name = 'Retired'`, []any{now}},
+		{`INSERT INTO facilities (name, location_type, created_at, updated_at) VALUES ('Central Office', 'A', ?, ?)`, []any{now, now}},
 		{`INSERT INTO users (id, username) VALUES (1, 'SuperAdmin'), (?, ?)`, []any{residentClaims.UserID, residentClaims.Username}},
 	} {
 		require.NoError(t, db.Exec(stmt.sql, stmt.args...).Error, stmt.sql)
@@ -432,4 +435,31 @@ func maskTimes(v any) any {
 		}
 	}
 	return v
+}
+
+// An achievement can be at any institution, even one since deleted, but not at
+// an A location such as Central Office, which the picker leaves out.
+func TestEntryLocationMustBeAnInstitution(t *testing.T) {
+	ts, _ := newRouteTest(t)
+	const retiredID, officeID = 4, 5
+	tests := []struct {
+		name       string
+		facilityID uint
+		status     int
+	}{
+		{"an institution", northID, http.StatusCreated},
+		{"a deleted institution", retiredID, http.StatusCreated},
+		{"Central Office", officeID, http.StatusBadRequest},
+	}
+	for i, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			resp := call(t, ts, residentClaims, http.MethodPost, "/api/learning-record/entries", map[string]any{
+				"client_id": fmt.Sprintf("entry-%d", i), "program_name": "GED Prep", "facility_id": tt.facilityID, "completion_date": "2026-01-15",
+			})
+			require.Equal(t, tt.status, resp.status, resp.body)
+			if tt.status == http.StatusBadRequest {
+				require.Equal(t, "facility_id must be an institution", message(t, resp))
+			}
+		})
+	}
 }

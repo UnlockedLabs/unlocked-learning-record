@@ -29,7 +29,7 @@ func newTestDB(t *testing.T) *database.DB {
 	t.Cleanup(func() { _ = sqlDB.Close() })
 	for _, stmt := range []string{
 		`CREATE TABLE facilities (id INTEGER PRIMARY KEY, created_at DATETIME, updated_at DATETIME, deleted_at DATETIME,
-			create_user_id INTEGER, update_user_id INTEGER, name TEXT NOT NULL)`,
+			create_user_id INTEGER, update_user_id INTEGER, name TEXT NOT NULL, location_type TEXT NOT NULL DEFAULT 'I')`,
 		`CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT NOT NULL)`,
 		`CREATE TABLE user_account_history (user_id INTEGER NOT NULL, admin_id INTEGER, action TEXT NOT NULL,
 			program_classes_history_id INTEGER, facility_id INTEGER, created_at DATETIME NOT NULL,
